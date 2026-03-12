@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cyber Zone - Live Streams</title>
+  <meta name="description" content="Watch all Cyber Zone game live streams - MK, FIFA, Tekken, Street Fighter and more">
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-primary: #06060c;
+      --bg-secondary: #0d0d18;
+      --bg-card: #13132a;
+      --bg-card-hover: #1c1c3a;
+      --accent: #e94560;
+      --accent-glow: rgba(233, 69, 96, 0.35);
+      --gold: #f5c518;
+      --text-primary: #eaeaf4;
+      --text-secondary: #8888aa;
+      --text-muted: #555570;
+      --border: rgba(233, 69, 96, 0.12);
+      --success: #00e676;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+    }
+
+    /* ─── Animated BG ─────────────────────────────── */
+    .bg-fx {
+      position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background:
+        radial-gradient(ellipse at 15% 30%, rgba(233,69,96,0.07) 0%, transparent 55%),
+        radial-gradient(ellipse at 85% 60%, rgba(15,52,96,0.09) 0%, transparent 55%),
+        radial-gradient(ellipse at 50% 90%, rgba(245,197,24,0.04) 0%, transparent 50%);
+      animation: bgShift 20s ease-in-out infinite alternate;
+    }
+    @keyframes bgShift {
+      0% { opacity: 0.8; transform: scale(1); }
+      100% { opacity: 1; transform: scale(1.08); }
+    }
+
+    /* ─── Header ──────────────────────────────────── */
+    header {
+      position: sticky; top: 0; z-index: 100;
+      padding: 16px 32px;
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(24px);
+      background: rgba(6,6,12,0.85);
+    }
+
+    .logo { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+
+    .logo-icon {
+      width: 42px; height: 42px;
+      background: linear-gradient(135deg, #e94560, #ff6b35, #f5c518);
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+      box-shadow: 0 4px 24px var(--accent-glow);
+      animation: pulse 3s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%,100% { box-shadow: 0 4px 20px var(--accent-glow); }
+      50% { box-shadow: 0 4px 40px var(--accent-glow); }
+    }
+
+    .logo-text h1 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 20px; font-weight: 900;
+      background: linear-gradient(135deg, #e94560, #ff6b35, #f5c518);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      letter-spacing: 2px;
+    }
+    .logo-text .sub {
+      font-size: 10px; color: var(--text-muted);
+      letter-spacing: 3px; text-transform: uppercase;
+    }
+
+    .header-badge {
+      display: flex; align-items: center; gap: 8px;
+      background: rgba(0,230,118,0.08);
+      border: 1px solid rgba(0,230,118,0.2);
+      padding: 6px 14px; border-radius: 20px;
+      font-size: 12px; font-weight: 600; color: var(--success);
+    }
+    .header-badge .dot {
+      width: 7px; height: 7px; background: var(--success);
+      border-radius: 50%;
+      animation: blink 1.5s ease-in-out infinite;
+    }
+    @keyframes blink {
+      0%,100% { opacity:1; } 50% { opacity:0.3; }
+    }
+
+    /* ─── Hero ────────────────────────────────────── */
+    .hero {
+      position: relative; z-index: 1;
+      text-align: center;
+      padding: 48px 32px 24px;
+    }
+    .hero h2 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 28px; font-weight: 900;
+      color: var(--text-primary);
+      margin-bottom: 8px;
+    }
+    .hero p {
+      font-size: 14px; color: var(--text-secondary);
+      max-width: 520px; margin: 0 auto;
+    }
+
+    /* ─── Category Filter ─────────────────────────── */
+    .filters {
+      position: relative; z-index: 1;
+      display: flex; justify-content: center; gap: 8px;
+      padding: 0 32px 28px; flex-wrap: wrap;
+    }
+    .filter-btn {
+      padding: 8px 18px; border-radius: 20px; border: 1px solid var(--border);
+      background: rgba(255,255,255,0.03); color: var(--text-secondary);
+      font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 500;
+      cursor: pointer; transition: all 0.3s;
+    }
+    .filter-btn:hover {
+      background: rgba(233,69,96,0.08); border-color: rgba(233,69,96,0.3);
+      color: var(--text-primary);
+    }
+    .filter-btn.active {
+      background: linear-gradient(135deg, rgba(233,69,96,0.2), rgba(255,107,53,0.15));
+      border-color: var(--accent); color: var(--accent); font-weight: 600;
+    }
+
+    /* ─── Game Grid ────────────────────────────────── */
+    .games-grid {
+      position: relative; z-index: 1;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 20px;
+      padding: 0 32px 48px;
+      max-width: 1400px; margin: 0 auto;
+    }
+
+    .game-card {
+      position: relative;
+      background: linear-gradient(155deg, var(--bg-card), rgba(22,33,62,0.6));
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      cursor: pointer;
+      transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+      overflow: hidden;
+      text-decoration: none; color: inherit;
+      display: block;
+    }
+    .game-card::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0;
+      height: 3px;
+      background: var(--card-color, var(--accent));
+      opacity: 0; transition: opacity 0.4s;
+    }
+    .game-card:hover {
+      transform: translateY(-6px);
+      border-color: rgba(233,69,96,0.35);
+      box-shadow: 0 12px 40px rgba(0,0,0,0.4), 0 0 30px rgba(233,69,96,0.08);
+    }
+    .game-card:hover::before { opacity: 1; }
+
+    .game-card .card-glow {
+      position: absolute; top: -60%; right: -40%;
+      width: 200px; height: 200px;
+      background: radial-gradient(circle, var(--card-color, var(--accent)) 0%, transparent 70%);
+      opacity: 0.04; transition: opacity 0.4s;
+      pointer-events: none;
+    }
+    .game-card:hover .card-glow { opacity: 0.1; }
+
+    .card-header {
+      display: flex; align-items: center; gap: 14px;
+      margin-bottom: 16px;
+    }
+    .card-icon {
+      width: 50px; height: 50px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 26px;
+      transition: all 0.4s;
+    }
+    .game-card:hover .card-icon {
+      background: rgba(255,255,255,0.08);
+      transform: scale(1.1) rotate(-5deg);
+    }
+    .card-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 15px; font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+    .card-category {
+      font-size: 11px; color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: 1.5px;
+      margin-top: 2px;
+    }
+
+    .card-footer {
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .live-count {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 13px; color: var(--text-secondary);
+    }
+    .live-count .live-dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--success);
+      animation: blink 1.5s ease-in-out infinite;
+    }
+    .live-count.zero { color: var(--text-muted); }
+    .live-count.zero .live-dot { background: var(--text-muted); animation: none; }
+
+    .watch-btn {
+      padding: 6px 14px; border-radius: 8px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      color: var(--text-muted);
+      font-size: 12px; font-weight: 600;
+      transition: all 0.3s;
+    }
+    .game-card:hover .watch-btn {
+      background: linear-gradient(135deg, var(--accent), #ff6b35);
+      border-color: transparent;
+      color: white;
+      box-shadow: 0 4px 15px var(--accent-glow);
+    }
+
+    /* ─── Loading ──────────────────────────────────── */
+    .loading-grid {
+      display: flex; align-items: center; justify-content: center;
+      padding: 60px; color: var(--text-secondary);
+      font-size: 14px; gap: 12px;
+    }
+    .spinner {
+      width: 22px; height: 22px;
+      border: 2px solid rgba(233,69,96,0.2);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { 100% { transform: rotate(360deg); } }
+
+    /* ─── Responsive ──────────────────────────────── */
+    @media (max-width: 768px) {
+      header { padding: 12px 16px; }
+      .hero { padding: 32px 16px 16px; }
+      .hero h2 { font-size: 22px; }
+      .filters { padding: 0 16px 20px; }
+      .games-grid { padding: 0 16px 32px; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
+      .game-card { padding: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-fx"></div>
+
+  <header>
+    <a class="logo" href="/">
+      <div class="logo-icon">🎮</div>
+      <div class="logo-text">
+        <h1>CYBER ZONE</h1>
+        <div class="sub">Live Stream Hub</div>
+      </div>
+    </a>
+    <div class="header-badge">
+      <div class="dot"></div>
+      <span id="totalLive">Loading...</span>
+    </div>
+  </header>
+
+  <div class="hero">
+    <h2>Choose Your Game</h2>
+    <p>Select a game to watch live streams 24/7. Streams auto-play and never stop.</p>
+  </div>
+
+  <div class="filters" id="filters">
+    <button class="filter-btn active" data-cat="all">All Games</button>
+    <button class="filter-btn" data-cat="Fighting">⚔️ Fighting</button>
+    <button class="filter-btn" data-cat="Sports">⚽ Sports</button>
+    <button class="filter-btn" data-cat="Esports">🎯 Esports</button>
+    <button class="filter-btn" data-cat="Other">🎲 Other</button>
+  </div>
+
+  <div id="gamesContainer" class="games-grid">
+    <div class="loading-grid"><div class="spinner"></div>Loading games...</div>
+  </div>
+
+  <script>
+    let allGames = [];
+    let currentFilter = 'all';
+
+    // ─── Load Games ──────────────────────────────────
+    async function loadGames() {
+      try {
+        const res = await fetch('/api/games-with-counts');
+        const data = await res.json();
+        allGames = data.games || [];
+
+        // Update total live count
+        const total = allGames.reduce((sum, g) => sum + (g.liveCount || 0), 0);
+        document.getElementById('totalLive').textContent = total > 0 ? `${total} Live Matches` : 'LIVE';
+
+        renderGames();
+      } catch (e) {
+        // Fallback: load games without counts
+        const res = await fetch('/api/games');
+        allGames = (await res.json()).map(g => ({ ...g, liveCount: 0 }));
+        document.getElementById('totalLive').textContent = 'LIVE';
+        renderGames();
+      }
+    }
+
+    function renderGames() {
+      const container = document.getElementById('gamesContainer');
+      const filtered = currentFilter === 'all'
+        ? allGames
+        : allGames.filter(g => g.category === currentFilter);
+
+      if (!filtered.length) {
+        container.innerHTML = '<div class="loading-grid">No games found</div>';
+        return;
+      }
+
+      container.innerHTML = filtered.map(game => `
+        <a class="game-card" href="/watch/${game.slug}?id=${game.id}&name=${encodeURIComponent(game.name)}"
+           style="--card-color: ${game.color}">
+          <div class="card-glow"></div>
+          <div class="card-header">
+            <div class="card-icon">${game.icon}</div>
+            <div>
+              <div class="card-title">${game.name}</div>
+              <div class="card-category">${game.category}</div>
+            </div>
+          </div>
+          <div class="card-footer">
+            <div class="live-count ${game.liveCount ? '' : 'zero'}">
+              <div class="live-dot"></div>
+              ${game.liveCount ? game.liveCount + ' live' : 'Checking...'}
+            </div>
+            <div class="watch-btn">WATCH →</div>
+          </div>
+        </a>
+      `).join('');
+    }
+
+    // ─── Filters ─────────────────────────────────────
+    document.getElementById('filters').addEventListener('click', (e) => {
+      if (!e.target.classList.contains('filter-btn')) return;
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      e.target.classList.add('active');
+      currentFilter = e.target.dataset.cat;
+      renderGames();
+    });
+
+    // ─── Init ────────────────────────────────────────
+    loadGames();
+
+    // Refresh counts every 60s
+    setInterval(loadGames, 60000);
+  </script>
+</body>
+</html>

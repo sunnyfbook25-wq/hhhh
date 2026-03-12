@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title id="pageTitle">Stream - Cyber Zone</title>
+  <meta name="description" content="Watch live cyber game streams 24/7">
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.7"></script>
+  <style>
+    :root {
+      --bg: #06060c; --bg2: #0d0d18; --card: #13132a;
+      --accent: #e94560; --accent-glow: rgba(233,69,96,0.35);
+      --gold: #f5c518; --success: #00e676;
+      --text: #eaeaf4; --text2: #8888aa; --text3: #555570;
+      --border: rgba(233,69,96,0.12);
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
+
+    .bg-fx {
+      position:fixed; inset:0; pointer-events:none; z-index:0;
+      background:
+        radial-gradient(ellipse at 15% 30%, rgba(233,69,96,0.07) 0%, transparent 55%),
+        radial-gradient(ellipse at 85% 60%, rgba(15,52,96,0.09) 0%, transparent 55%);
+    }
+
+    /* ─── Header ────────────────────────── */
+    header {
+      position:sticky; top:0; z-index:100;
+      padding:12px 24px; display:flex; align-items:center; justify-content:space-between;
+      border-bottom:1px solid var(--border);
+      backdrop-filter:blur(24px); background:rgba(6,6,12,0.9);
+    }
+    .back-link {
+      display:flex; align-items:center; gap:10px;
+      text-decoration:none; color:var(--text2); font-size:13px; font-weight:500;
+      transition:color 0.3s;
+    }
+    .back-link:hover { color:var(--accent); }
+    .back-link .arrow { font-size:18px; }
+
+    .game-title {
+      font-family:'Orbitron',sans-serif; font-size:16px; font-weight:700;
+      background:linear-gradient(135deg, #e94560, #ff6b35);
+      -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+      letter-spacing:1px;
+    }
+    .auto-badge {
+      display:flex; align-items:center; gap:6px;
+      padding:5px 12px; border-radius:16px;
+      background:rgba(0,230,118,0.08); border:1px solid rgba(0,230,118,0.2);
+      font-size:11px; font-weight:600; color:var(--success);
+      letter-spacing:0.5px;
+    }
+    .auto-badge .dot {
+      width:6px; height:6px; border-radius:50%; background:var(--success);
+      animation:blink 1.5s ease-in-out infinite;
+    }
+    @keyframes blink { 0%,100%{opacity:1;} 50%{opacity:0.3;} }
+
+    /* ─── Main Layout ───────────────────── */
+    .layout {
+      position:relative; z-index:1;
+      max-width:1440px; margin:0 auto;
+      display:grid; grid-template-columns:1fr 340px;
+      gap:20px; padding:20px 24px;
+      min-height:calc(100vh - 52px);
+    }
+
+    /* ─── Player ────────────────────────── */
+    .player-wrap { display:flex; flex-direction:column; gap:16px; }
+
+    .video-box {
+      position:relative; width:100%; aspect-ratio:16/9;
+      background:#000; border-radius:14px; overflow:hidden;
+      border:1px solid var(--border);
+      box-shadow:0 8px 40px rgba(0,0,0,0.5);
+    }
+    .video-box video { width:100%; height:100%; object-fit:contain; }
+
+    .video-overlay {
+      position:absolute; inset:0;
+      display:flex; flex-direction:column; align-items:center; justify-content:center;
+      background:rgba(6,6,12,0.88); backdrop-filter:blur(10px);
+      transition:opacity 0.5s; z-index:2;
+    }
+    .video-overlay.hidden { opacity:0; pointer-events:none; }
+    .ov-icon { font-size:56px; margin-bottom:12px; animation:float 3s ease-in-out infinite; }
+    @keyframes float { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-8px);} }
+    .ov-title { font-family:'Orbitron',sans-serif; font-size:16px; font-weight:700; margin-bottom:6px; }
+    .ov-sub { font-size:12px; color:var(--text2); }
+
+    /* Controls bar */
+    .controls {
+      display:flex; align-items:center; gap:12px;
+      padding:12px 18px; background:linear-gradient(155deg, var(--card), rgba(22,33,62,0.6));
+      border-radius:12px; border:1px solid var(--border);
+    }
+    .now-info { flex:1; }
+    .now-label { font-size:10px; color:var(--text3); text-transform:uppercase; letter-spacing:1px; }
+    .now-name { font-size:14px; font-weight:600; margin-top:2px; }
+    .status-pill {
+      display:flex; align-items:center; gap:5px;
+      padding:4px 10px; border-radius:14px; font-size:11px; font-weight:600;
+    }
+    .status-pill.live { background:rgba(0,230,118,0.1); color:var(--success); border:1px solid rgba(0,230,118,0.2); }
+    .status-pill.idle { background:rgba(136,136,170,0.1); color:var(--text2); border:1px solid rgba(136,136,170,0.15); }
+    .status-pill .sdot { width:5px; height:5px; border-radius:50%; }
+    .status-pill.live .sdot { background:var(--success); animation:blink 1.5s ease-in-out infinite; }
+    .status-pill.idle .sdot { background:var(--text3); }
+
+    /* Auto-play info */
+    .autoplay-bar {
+      display:flex; align-items:center; gap:12px;
+      padding:10px 16px; background:rgba(245,197,24,0.05);
+      border:1px solid rgba(245,197,24,0.12); border-radius:10px;
+      font-size:12px; color:var(--gold);
+    }
+    .autoplay-bar .timer { font-family:'Orbitron',sans-serif; font-weight:700; }
+
+    /* ─── Sidebar ───────────────────────── */
+    .sidebar { display:flex; flex-direction:column; gap:16px; }
+
+    .panel {
+      padding:16px; background:linear-gradient(155deg, var(--card), rgba(22,33,62,0.5));
+      border-radius:12px; border:1px solid var(--border);
+    }
+    .panel-head {
+      display:flex; align-items:center; justify-content:space-between;
+      margin-bottom:12px;
+    }
+    .panel-head h3 {
+      font-family:'Orbitron',sans-serif; font-size:12px; font-weight:700;
+      letter-spacing:1px; text-transform:uppercase;
+    }
+    .panel-head .count {
+      font-size:11px; color:var(--text3); font-weight:500;
+    }
+    .refresh-btn {
+      width:28px; height:28px; border-radius:7px;
+      background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.06);
+      color:var(--text2); cursor:pointer; font-size:13px;
+      display:flex; align-items:center; justify-content:center;
+      transition:all 0.3s;
+    }
+    .refresh-btn:hover { background:rgba(233,69,96,0.1); color:var(--accent); }
+    .refresh-btn.spin { animation:spin 0.8s linear infinite; }
+    @keyframes spin { 100%{transform:rotate(360deg);} }
+
+    /* Match list */
+    .match-list {
+      display:flex; flex-direction:column; gap:8px;
+      max-height:55vh; overflow-y:auto; padding-right:4px;
+    }
+    .match-list::-webkit-scrollbar { width:3px; }
+    .match-list::-webkit-scrollbar-thumb { background:rgba(233,69,96,0.2); border-radius:2px; }
+
+    .match-item {
+      padding:10px 12px; background:rgba(0,0,0,0.2);
+      border:1px solid rgba(255,255,255,0.03); border-radius:9px;
+      cursor:pointer; transition:all 0.3s;
+    }
+    .match-item:hover {
+      background:rgba(233,69,96,0.06); border-color:rgba(233,69,96,0.2);
+      transform:translateX(3px);
+    }
+    .match-item.active {
+      background:rgba(233,69,96,0.1); border-color:var(--accent);
+      box-shadow:0 0 16px rgba(233,69,96,0.08);
+    }
+    .match-item.next {
+      border-color:rgba(245,197,24,0.3);
+      background:rgba(245,197,24,0.04);
+    }
+    .match-name { font-size:13px; font-weight:600; margin-bottom:4px; display:flex; align-items:center; gap:6px; }
+    .match-vid { font-size:10px; color:var(--text3); font-family:monospace; }
+    .match-badge {
+      font-size:9px; padding:2px 6px; border-radius:8px;
+      font-weight:700; letter-spacing:0.5px; text-transform:uppercase;
+    }
+    .badge-live { background:rgba(233,69,96,0.12); color:var(--accent); }
+    .badge-next { background:rgba(245,197,24,0.12); color:var(--gold); }
+    .badge-playing { background:rgba(0,230,118,0.12); color:var(--success); }
+
+    .empty-msg {
+      padding:24px; text-align:center; color:var(--text3); font-size:12px;
+    }
+    .empty-msg .em { font-size:28px; margin-bottom:8px; }
+
+    /* Console */
+    .console {
+      max-height:180px; overflow-y:auto;
+      font-family:'JetBrains Mono','Fira Code',monospace;
+      font-size:10px; line-height:1.6;
+      padding:10px; background:rgba(0,0,0,0.4);
+      border-radius:8px; border:1px solid rgba(255,255,255,0.03);
+    }
+    .console::-webkit-scrollbar { width:2px; }
+    .console::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.08); }
+    .log { padding:1px 0; color:var(--text3); }
+    .log.info { color:#4fc3f7; } .log.ok { color:var(--success); }
+    .log.err { color:var(--accent); } .log.warn { color:var(--gold); }
+    .log .t { color:var(--text3); margin-right:6px; }
+
+    .loading { display:flex; align-items:center; justify-content:center; padding:20px; gap:8px; color:var(--text2); font-size:12px; }
+    .sp { width:16px; height:16px; border:2px solid rgba(233,69,96,0.2); border-top-color:var(--accent); border-radius:50%; animation:spin 0.8s linear infinite; }
+
+    @media (max-width:1024px) {
+      .layout { grid-template-columns:1fr; }
+    }
+    @media (max-width:600px) {
+      header { padding:10px 14px; }
+      .layout { padding:14px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-fx"></div>
+
+  <header>
+    <a class="back-link" href="/">
+      <span class="arrow">←</span> All Games
+    </a>
+    <div class="game-title" id="gameName">Loading...</div>
+    <div class="auto-badge"><div class="dot"></div>24/7 AUTO-PLAY</div>
+  </header>
+
+  <div class="layout">
+    <div class="player-wrap">
+      <div class="video-box">
+        <video id="player" controls playsinline></video>
+        <div class="video-overlay" id="overlay">
+          <div class="ov-icon">⚔️</div>
+          <div class="ov-title">LOADING MATCHES...</div>
+          <div class="ov-sub" id="overlaySub">Finding live streams for this game</div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="now-info">
+          <div class="now-label">Now Playing</div>
+          <div class="now-name" id="nowPlaying">Waiting for match...</div>
+        </div>
+        <div class="status-pill idle" id="statusPill">
+          <div class="sdot"></div>
+          <span id="statusText">Idle</span>
+        </div>
+      </div>
+
+      <div class="autoplay-bar" id="autoplayBar" style="display:none;">
+        ⏭️ <span>Next stream starts in</span>
+        <span class="timer" id="autoTimer">--</span>
+        <span>·</span>
+        <span id="nextMatchName">--</span>
+      </div>
+    </div>
+
+    <div class="sidebar">
+      <div class="panel">
+        <div class="panel-head">
+          <h3>📋 Match Queue</h3>
+          <button class="refresh-btn" id="refreshBtn" onclick="refreshMatches()" title="Refresh">↻</button>
+        </div>
+        <div class="match-list" id="matchList">
+          <div class="loading"><div class="sp"></div>Loading matches...</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h3>📡 Console</h3>
+          <button class="refresh-btn" onclick="clearConsole()" title="Clear">✕</button>
+        </div>
+        <div class="console" id="console">
+          <div class="log info"><span class="t">--:--</span>Stream viewer initialized</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ─── Config ──────────────────────────────
+    const params = new URLSearchParams(window.location.search);
+    const SPORT_ID = params.get('id');
+    const GAME_NAME = params.get('name') || 'Game';
+    const RETRY_DELAY = 5000;        // retry fetching stream after 5s on error
+    const NEXT_STREAM_DELAY = 4000;  // wait 4s before playing next stream
+    const REFRESH_INTERVAL = 45000;  // refresh match list every 45s
+    const STREAM_CHECK_INTERVAL = 10000; // check stream health every 10s
+
+    document.getElementById('gameName').textContent = GAME_NAME;
+    document.getElementById('pageTitle').textContent = `${GAME_NAME} - Cyber Zone Live`;
+
+    // ─── State ───────────────────────────────
+    let hls = null;
+    let matches = [];
+    let currentIndex = -1;
+    let isPlaying = false;
+    let autoplayTimer = null;
+    let healthCheckTimer = null;
+    let refreshTimer = null;
+
+    const video = document.getElementById('player');
+    const overlay = document.getElementById('overlay');
+    const overlaySub = document.getElementById('overlaySub');
+    const nowPlaying = document.getElementById('nowPlaying');
+    const statusPill = document.getElementById('statusPill');
+    const statusText = document.getElementById('statusText');
+    const autoplayBar = document.getElementById('autoplayBar');
+    const autoTimer = document.getElementById('autoTimer');
+    const nextMatchNameEl = document.getElementById('nextMatchName');
+    const matchList = document.getElementById('matchList');
+    const con = document.getElementById('console');
+
+    // ─── Logging ──────────────────────────────
+    function log(msg, type = 'info') {
+      const t = new Date().toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' });
+      const d = document.createElement('div');
+      d.className = `log ${type}`;
+      d.innerHTML = `<span class="t">${t}</span>${msg}`;
+      con.appendChild(d);
+      con.scrollTop = con.scrollHeight;
+      // Keep max 100 entries
+      while (con.children.length > 100) con.removeChild(con.firstChild);
+    }
+    function clearConsole() { con.innerHTML = ''; log('Console cleared'); }
+
+    function setStatus(txt, live = false) {
+      statusText.textContent = txt;
+      statusPill.className = `status-pill ${live ? 'live' : 'idle'}`;
+    }
+
+    // ─── Fetch Matches ───────────────────────
+    async function fetchMatches() {
+      log(`Fetching matches for Sport ID ${SPORT_ID}...`);
+      try {
+        const res = await fetch(`/api/matches/${SPORT_ID}`);
+        const data = await res.json();
+
+        if (data.matches && data.matches.length > 0) {
+          matches = data.matches;
+          log(`Found ${matches.length} matches`, 'ok');
+        } else if (data.raw) {
+          // Try to extract from raw data
+          matches = extractMatchesFromRaw(data.raw);
+          log(`Extracted ${matches.length} matches from raw data`, 'ok');
+        }
+
+        renderMatchList();
+        return matches.length > 0;
+      } catch (e) {
+        log(`Error fetching matches: ${e.message}`, 'err');
+        return false;
+      }
+    }
+
+    function extractMatchesFromRaw(raw) {
+      const result = [];
+      const seen = new Set();
+      const traverse = (obj) => {
+        if (!obj) return;
+        if (Array.isArray(obj)) { obj.forEach(traverse); return; }
+        if (typeof obj === 'object') {
+          if (obj.I && !seen.has(obj.I)) {
+            seen.add(obj.I);
+            const name = obj.O1 && obj.O2 ? `${obj.O1} vs ${obj.O2}` : obj.N || `Match ${obj.I}`;
+            result.push({
+              id: obj.I,
+              name: name,
+              team1: obj.O1 || '',
+              team2: obj.O2 || '',
+              videoId: obj.VI || null,
+            });
+          }
+          Object.values(obj).forEach(traverse);
+        }
+      };
+      traverse(raw);
+      return result;
+    }
+
+    function renderMatchList() {
+      if (!matches.length) {
+        matchList.innerHTML = '<div class="empty-msg"><div class="em">🔍</div>No matches found.<br>Retrying soon...</div>';
+        return;
+      }
+      matchList.innerHTML = matches.map((m, i) => {
+        let badge = '';
+        let cls = '';
+        if (i === currentIndex) { badge = '<span class="match-badge badge-playing">▶ PLAYING</span>'; cls = 'active'; }
+        else if (i === currentIndex + 1) { badge = '<span class="match-badge badge-next">NEXT</span>'; cls = 'next'; }
+        else { badge = '<span class="match-badge badge-live">LIVE</span>'; }
+
+        return `<div class="match-item ${cls}" onclick="playMatchAt(${i})">
+          <div class="match-name">${m.name} ${badge}</div>
+          <div class="match-vid">ID: ${m.videoId || m.id}</div>
+        </div>`;
+      }).join('');
+    }
+
+    // ─── Stream Playback ─────────────────────
+    async function playMatch(match, index) {
+      currentIndex = index;
+      isPlaying = false;
+      clearTimeout(autoplayTimer);
+      clearInterval(autoplayTimer);
+      autoplayBar.style.display = 'none';
+
+      nowPlaying.textContent = match.name;
+      setStatus('Connecting...', false);
+      log(`▶ Playing: ${match.name}`, 'info');
+      renderMatchList();
+
+      const videoId = match.videoId || `xgame7_${match.id}`;
+      
+      const streamUrl = await getStreamUrl(videoId);
+      if (streamUrl && streamUrl.includes('.m3u8')) {
+        startHlsPlayer(streamUrl, match.name);
+      } else {
+        log(`Stream not available for ${videoId}, skipping...`, 'warn');
+        setTimeout(playNext, NEXT_STREAM_DELAY);
+      }
+    }
+
+    async function getStreamUrl(videoId) {
+      try {
+        const res = await fetch('/api/stream', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ videoId })
+        });
+        const data = await res.json();
+
+        // Extract URL from various response formats
+        let url = data.Url || data.url;
+        if (!url && data.Data) url = data.Data.Url || data.Data.url;
+        if (!url) {
+          const str = JSON.stringify(data);
+          const m = str.match(/(https?:\/\/[^"]*\.m3u8[^"]*)/);
+          if (m) url = m[1].replace(/\\\//g, '/');
+        }
+
+        return url || null;
+      } catch (e) {
+        log(`Stream fetch error: ${e.message}`, 'err');
+        return null;
+      }
+    }
+
+    function startHlsPlayer(url, title) {
+      if (hls) { hls.destroy(); hls = null; }
+
+      overlay.classList.add('hidden');
+      setStatus('Buffering...', false);
+      isPlaying = true;
+
+      const proxyUrl = '/api/proxy?url=' + encodeURIComponent(url);
+
+      if (Hls.isSupported()) {
+        hls = new Hls({
+          maxBufferLength: 30,
+          maxMaxBufferLength: 60,
+          liveSyncDurationCount: 3,
+          liveMaxLatencyDurationCount: 6,
+          enableWorker: true,
+          lowLatencyMode: false,
+        });
+
+        hls.loadSource(proxyUrl);
+        hls.attachMedia(video);
+
+        hls.on(Hls.Events.MANIFEST_PARSED, () => {
+          log(`Stream loaded: ${title}`, 'ok');
+          setStatus('Live', true);
+          video.play().catch(() => log('Click video to unmute/play', 'warn'));
+        });
+
+        hls.on(Hls.Events.ERROR, (ev, data) => {
+          if (data.fatal) {
+            log(`Stream error: ${data.details}`, 'err');
+            if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
+              log('Network error — trying next stream...', 'warn');
+              setTimeout(() => playNext(), RETRY_DELAY);
+            } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+              hls.recoverMediaError();
+            } else {
+              playNext();
+            }
+          }
+        });
+
+        // Detect when stream truly ends (no more segments)
+        hls.on(Hls.Events.BUFFER_EOS, () => {
+          log('Stream ended (buffer EOS)', 'warn');
+          playNext();
+        });
+
+        hls.on(Hls.Events.FRAG_LOADED, () => setStatus('Live', true));
+
+      } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+        video.src = proxyUrl;
+        video.addEventListener('loadedmetadata', () => {
+          video.play();
+          setStatus('Live', true);
+        });
+      }
+
+      // Health check: detect stalled streams
+      startHealthCheck();
+    }
+
+    // ─── Auto-play Next ──────────────────────
+    function playNext() {
+      if (isPlaying === "switching") return;
+      isPlaying = "switching";
+      
+      setStatus('Switching...', false);
+      stopHealthCheck();
+      clearTimeout(autoplayTimer);
+      clearInterval(autoplayTimer);
+
+      // Decide next index
+      let nextIdx = currentIndex + 1;
+      if (nextIdx >= matches.length) {
+        // Loop back to start — continuous 24/7 playback
+        nextIdx = 0;
+        log('Reached end of queue, looping back to start', 'info');
+      }
+
+      // If no matches, retry fetching
+      if (matches.length === 0) {
+        log('No matches available, retrying in 10s...', 'warn');
+        setTimeout(async () => {
+          await fetchMatches();
+          if (matches.length > 0) playMatchAt(0);
+          else { isPlaying = false; playNext(); }
+        }, 10000);
+        return;
+      }
+
+      const nextMatch = matches[nextIdx];
+      log(`⏭️ Next: ${nextMatch.name} in ${NEXT_STREAM_DELAY / 1000}s`, 'info');
+
+      // Show countdown
+      autoplayBar.style.display = 'flex';
+      nextMatchNameEl.textContent = nextMatch.name;
+      let countdown = NEXT_STREAM_DELAY / 1000;
+      autoTimer.textContent = countdown + 's';
+      
+      autoplayTimer = setInterval(() => {
+        countdown--;
+        if (countdown >= 0) autoTimer.textContent = countdown + 's';
+        if (countdown <= 0) {
+          clearInterval(autoplayTimer);
+          autoplayBar.style.display = 'none';
+          playMatch(nextMatch, nextIdx);
+        }
+      }, 1000);
+    }
+
+    function playMatchAt(index) {
+      clearTimeout(autoplayTimer);
+      clearInterval(autoplayTimer);
+      autoplayBar.style.display = 'none';
+      if (index >= 0 && index < matches.length) {
+        playMatch(matches[index], index);
+      }
+    }
+
+    // ─── Health Check ────────────────────────
+    let lastFragTime = Date.now();
+
+    function startHealthCheck() {
+      stopHealthCheck();
+      lastFragTime = Date.now();
+
+      if (hls) {
+        hls.on(Hls.Events.FRAG_LOADED, () => { lastFragTime = Date.now(); });
+      }
+
+      healthCheckTimer = setInterval(() => {
+        const elapsed = Date.now() - lastFragTime;
+        if (elapsed > 30000 && isPlaying) {
+          log('Stream stalled for 30s, switching...', 'warn');
+          playNext();
+        }
+      }, STREAM_CHECK_INTERVAL);
+    }
+
+    function stopHealthCheck() {
+      clearInterval(healthCheckTimer);
+    }
+
+    // ─── Refresh ─────────────────────────────
+    async function refreshMatches() {
+      const btn = document.getElementById('refreshBtn');
+      btn.classList.add('spin');
+      await fetchMatches();
+      btn.classList.remove('spin');
+    }
+
+    // ─── Video ended event ───────────────────
+    video.addEventListener('ended', () => {
+      log('Video ended event', 'info');
+      playNext();
+    });
+
+    video.addEventListener('error', () => {
+      log('Video element error', 'err');
+      playNext();
+    });
+
+    // ─── Init ────────────────────────────────
+    async function init() {
+      if (!SPORT_ID) {
+        log('No sport ID provided!', 'err');
+        overlaySub.textContent = 'Error: No game selected. Go back and pick a game.';
+        return;
+      }
+
+      log(`Game: ${GAME_NAME} (ID: ${SPORT_ID})`, 'ok');
+      log('HLS.js v' + Hls.version, 'info');
+
+      const found = await fetchMatches();
+      if (found) {
+        // Auto-start the first match
+        playMatchAt(0);
+      } else {
+        overlaySub.textContent = 'No matches found. Retrying...';
+        log('Will retry in 10s...', 'warn');
+        setTimeout(init, 10000);
+      }
+
+      // Periodically refresh match list
+      refreshTimer = setInterval(async () => {
+        const oldLen = matches.length;
+        await fetchMatches();
+        if (matches.length > oldLen) {
+          log(`New matches found! (${oldLen} → ${matches.length})`, 'ok');
+        }
+      }, REFRESH_INTERVAL);
+    }
+
+    init();
+  </script>
+</body>
+</html>
